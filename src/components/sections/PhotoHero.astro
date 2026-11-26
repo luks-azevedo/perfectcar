@@ -1,0 +1,720 @@
+---
+/**
+ * Abertura imersiva com uma foto real do lugar (fachada, salão, equipe).
+ * - layout="split": em telas grandes a foto ocupa os 2/3 da direita e o texto fica sobre fundo escuro
+ *   (ideal para fotos verticais ou quase quadradas). layout="full": foto em tela cheia (fotos horizontais).
+ * - Status "Aberto agora / Fechado" calculado pelos horários (site.openingHours ou prop `openingHours`)
+ * - Pontos clicáveis sobre a foto (`hotspots`, posição em % da imagem), presos ao lugar em qualquer tela
+ * - Faixa de informações (horário de hoje, endereço, Instagram) montada a partir de site.ts, ou `info`
+ * - Movimento leve com o mouse e a rolagem (desligado em "reduzir movimento")
+ */
+import { Image } from 'astro:assets';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import Clock from '@lucide/astro/icons/clock';
+import MapPin from '@lucide/astro/icons/map-pin';
+import Plus from '@lucide/astro/icons/plus';
+import Button from '../ui/Button.astro';
+import Badge from '../ui/Badge.astro';
+import InstagramIcon from '../ui/InstagramIcon.astro';
+import { site } from '../../config/site';
+import type { OpeningHoursDay } from '../../config/types';
+import type { ContentImage, CTA } from '../../types/content';
+
+export interface PhotoHotspot {
+  /** Posição em % da largura/altura da imagem original. */
+  x: number;
+  y: number;
+  title: string;
+  text: string;
+  link?: CTA;
+  /** Lado em que o card abre (padrão: esquerda). */
+  side?: 'left' | 'right';
+}
+
+export interface PhotoHeroInfo {
+  icon?: any;
+  label: string;
+  text: string;
+  href?: string;
+  /** Preenchido com o horário de hoje pelo script (usa os horários do hero). */
+  today?: boolean;
+}
+
+interface Props {
+  eyebrow?: string;
+  title: string;
+  description?: string;
+  primaryCta?: CTA;
+  secondaryCta?: CTA;
+  image: ContentImage;
+  imageIllustrative?: boolean;
+  layout?: 'split' | 'full';
+  hotspots?: PhotoHotspot[];
+  /** Horários para o status "Aberto agora". Padrão: site.openingHours. Vazio = sem status. */
+  openingHours?: OpeningHoursDay[];
+  timeZone?: string;
+  /** Itens da faixa inferior. Padrão: montados a partir de site.ts. `false` remove a faixa. */
+  info?: PhotoHeroInfo[] | false;
+  /** Rótulo do item do Instagram na faixa padrão. */
+  instagramLabel?: string;
+  /** Enquadramento da foto (0 = esquerda/topo, 1 = direita/base). */
+  focusX?: number;
+  focusY?: number;
+  /** Enquadramento horizontal no celular. */
+  focusXMobile?: number;
+  /** Cor do fundo/sobreposição. Padrão: cor `inverted` do tema bem escurecida. */
+  shadeColor?: string;
+}
+
+const {
+  eyebrow,
+  title,
+  description,
+  primaryCta,
+  secondaryCta,
+  image,
+  imageIllustrative = false,
+  layout = 'split',
+  hotspots = [],
+  openingHours = site.openingHours ?? [],
+  timeZone = 'America/Sao_Paulo',
+  info,
+  instagramLabel = 'Instagram',
+  focusX = 0.5,
+  focusY = 0.42,
+  focusXMobile = 0.5,
+  shadeColor,
+} = Astro.props;
+
+const ratio = (image.src.width / image.src.height).toFixed(4);
+const hasHours = openingHours.some((d) => d.hours);
+const { address, contact } = site;
+const instagram = site.social.instagram;
+const igHandle = instagram ? `@${instagram.replace(/\/+$/, '').split('/').pop()}` : '';
+const addressLine = [address.street, address.district].filter(Boolean).join(' · ');
+
+const defaultInfo: PhotoHeroInfo[] = [
+  ...(hasHours || contact.hours ? [{ icon: Clock, label: 'Hoje', text: contact.hours || 'Confira o horário', today: hasHours }] : []),
+  ...(addressLine ? [{ icon: MapPin, label: 'Endereço', text: addressLine, href: address.mapsUrl || undefined }] : []),
+  ...(instagram ? [{ icon: InstagramIcon, label: instagramLabel, text: igHandle, href: instagram }] : []),
+];
+const infoItems = info === false ? [] : (info ?? defaultInfo);
+const infoCols = ['', 'md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3', 'md:grid-cols-4'][Math.min(infoItems.length, 4)];
+const isExternal = (href: string) => /^https?:\/\//.test(href);
+const style = [
+  `--ratio:${ratio}`,
+  `--fx:${focusX}`,
+  `--fy:${focusY}`,
+  `--fx-m:${focusXMobile}`,
+  shadeColor && `--hero-ink:${shadeColor}`,
+]
+  .filter(Boolean)
+  .join(';');
+---
+
+<section
+  class:list={['photo-hero relative isolate flex overflow-hidden text-inverted-ink', layout === 'split' && 'photo-hero--split']}
+  aria-labelledby="page-title"
+  data-photo-hero
+  data-hours={hasHours ? JSON.stringify(openingHours) : undefined}
+  data-tz={timeZone}
+  style={style}
+>
+  <!-- Foto -->
+  <div class="photo-hero__stage" aria-hidden="true">
+    <div class="photo-hero__layer">
+      <Image
+        src={image.src}
+        alt=""
+        widths={[640, 960, 1200, 1600]}
+        sizes="(min-width: 768px) 100vw, 220vw"
+        loading="eager"
+        fetchpriority="high"
+        quality={72}
+        class="photo-hero__img"
+      />
+    </div>
+  </div>
+  <div class="photo-hero__shade" aria-hidden="true"></div>
+  <span class="sr-only">{image.alt}</span>
+
+  <!-- Texto -->
+  <div class="container-page relative z-10 grid w-full grid-rows-[1fr_auto] gap-10 pt-28 pb-8 lg:pt-20 lg:pb-10">
+    <div class="photo-hero__copy self-end lg:self-center">
+      {
+        hasHours && (
+          <p class="photo-hero__status mb-6" data-status data-state="unknown">
+            <span class="photo-hero__dot" aria-hidden="true" />
+            <span data-status-text>{contact.hours || 'Confira o horário de hoje'}</span>
+          </p>
+        )
+      }
+      {eyebrow && <p class="mb-5 text-sm font-medium tracking-[0.08em] text-inverted-ink/90 uppercase">{eyebrow}</p>}
+
+      <h1 id="page-title" class="text-display max-w-[14ch]">{title}</h1>
+
+      {description && <p class="text-lead mt-6 max-w-xl text-inverted-ink/90">{description}</p>}
+
+      {
+        (primaryCta || secondaryCta) && (
+          <div class="mt-9 flex flex-col gap-3 sm:flex-row">
+            {primaryCta && (
+              <Button href={primaryCta.href} size="lg" variant="inverted" icon={ArrowRight}>
+                {primaryCta.label}
+              </Button>
+            )}
+            {secondaryCta && (
+              <Button href={secondaryCta.href} size="lg" variant="outline-inverted">
+                {secondaryCta.label}
+              </Button>
+            )}
+          </div>
+        )
+      }
+    </div>
+
+    <!-- Faixa de informações -->
+    {
+      infoItems.length > 0 && (
+        <ul class:list={['photo-hero__info hidden md:grid', infoCols]}>
+          {infoItems.map((item) => (
+            <li>
+              {item.icon && <item.icon size={20} aria-hidden="true" />}
+              <div>
+                <p class="photo-hero__label">{item.label}</p>
+                {item.href ? (
+                  <a
+                    href={item.href}
+                    class="photo-hero__link"
+                    {...(isExternal(item.href) && { target: '_blank', rel: 'noopener noreferrer' })}
+                    {...(item.today && { 'data-today': '' })}
+                  >
+                    {item.text}
+                  </a>
+                ) : (
+                  <p {...(item.today && { 'data-today': '' })}>{item.text}</p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+
+  {imageIllustrative && <Badge tone="neutral" class="absolute top-4 right-4 z-30">Imagem ilustrativa</Badge>}
+
+  <!-- Pontos clicáveis (acompanham a foto) -->
+  {
+    hotspots.length > 0 && (
+      <div class="photo-hero__stage photo-hero__stage--spots hidden lg:block">
+        <div class="photo-hero__layer">
+          {hotspots.map((spot, i) => (
+            <div
+              class:list={['hotspot', spot.side === 'right' && 'hotspot--right']}
+              style={`left:${spot.x}%;top:${spot.y}%`}
+              data-hotspot
+            >
+              <button type="button" class="hotspot__btn" aria-expanded="false" aria-controls={`hotspot-${i}`}>
+                <Plus size={18} aria-hidden="true" />
+                <span class="sr-only">{spot.title}</span>
+              </button>
+              <div id={`hotspot-${i}`} class="hotspot__card">
+                <p class="hotspot__title">{spot.title}</p>
+                <p class="mt-1.5 text-sm leading-relaxed text-ink/80">{spot.text}</p>
+                {spot.link && (
+                  <a
+                    href={spot.link.href}
+                    class="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                    {...(isExternal(spot.link.href) && { target: '_blank', rel: 'noopener noreferrer' })}
+                  >
+                    {spot.link.label}
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+</section>
+
+<style>
+  .photo-hero {
+    --hero-ink: color-mix(in srgb, var(--c-inverted) 32%, #050807);
+    min-height: min(calc(100svh - 4rem), 58rem);
+    background: var(--hero-ink);
+  }
+  @media (min-width: 64rem) {
+    .photo-hero {
+      min-height: min(calc(100svh - 5rem), 58rem);
+    }
+  }
+
+  /* Palco da foto: a camada tem a proporção da imagem e cobre a área (como object-fit: cover),
+     assim os pontos clicáveis ficam presos ao lugar certo da foto. */
+  .photo-hero__stage {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    container-type: size;
+    overflow: hidden;
+  }
+  .photo-hero__stage--spots {
+    z-index: 20;
+    pointer-events: none;
+  }
+  .photo-hero__layer {
+    --w: max(100cqw, 100cqh * var(--ratio));
+    --h: max(100cqh, 100cqw / var(--ratio));
+    position: absolute;
+    width: var(--w);
+    height: var(--h);
+    left: calc((100cqw - var(--w)) * var(--fx-m));
+    top: calc((100cqh - var(--h)) * var(--fy));
+    transform: translate3d(var(--px, 0px), var(--py, 0px), 0) scale(1.05);
+    will-change: transform;
+  }
+  @media (min-width: 48rem) {
+    .photo-hero__layer {
+      left: calc((100cqw - var(--w)) * var(--fx));
+    }
+  }
+  .photo-hero__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    animation: hero-settle 2.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  /* Degradê para leitura do texto */
+  .photo-hero__shade {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--hero-ink) 95%, transparent) 0%,
+      color-mix(in srgb, var(--hero-ink) 82%, transparent) 38%,
+      color-mix(in srgb, var(--hero-ink) 40%, transparent) 68%,
+      color-mix(in srgb, var(--hero-ink) 15%, transparent) 100%
+    );
+  }
+  @media (min-width: 64rem) {
+    .photo-hero__shade {
+      background:
+        linear-gradient(to top, color-mix(in srgb, var(--hero-ink) 85%, transparent) 0%, transparent 32%),
+        linear-gradient(
+          to right,
+          color-mix(in srgb, var(--hero-ink) 92%, transparent) 0%,
+          color-mix(in srgb, var(--hero-ink) 80%, transparent) 32%,
+          color-mix(in srgb, var(--hero-ink) 42%, transparent) 54%,
+          color-mix(in srgb, var(--hero-ink) 6%, transparent) 78%
+        );
+    }
+    /* split: foto à direita e texto sobre o fundo escuro à esquerda */
+    .photo-hero--split .photo-hero__stage {
+      left: 34%;
+    }
+    .photo-hero--split .photo-hero__shade {
+      background:
+        linear-gradient(to top, color-mix(in srgb, var(--hero-ink) 85%, transparent) 0%, transparent 30%),
+        linear-gradient(
+          to right,
+          var(--hero-ink) 0%,
+          var(--hero-ink) 34%,
+          color-mix(in srgb, var(--hero-ink) 78%, transparent) 41%,
+          color-mix(in srgb, var(--hero-ink) 35%, transparent) 52%,
+          transparent 64%
+        );
+    }
+  }
+
+  .photo-hero__copy h1,
+  .photo-hero__copy p {
+    text-shadow: 0 1px 24px rgb(0 0 0 / 0.25);
+  }
+
+  /* Status aberto/fechado */
+  .photo-hero__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    border: 1px solid color-mix(in srgb, var(--c-inverted-text) 22%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--hero-ink) 55%, transparent);
+    padding: 0.45rem 0.95rem 0.45rem 0.8rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    backdrop-filter: blur(6px);
+  }
+  .photo-hero__dot {
+    position: relative;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--c-inverted-text) 60%, transparent);
+  }
+  [data-state='open'] .photo-hero__dot {
+    background: #5ee08f;
+  }
+  [data-state='open'] .photo-hero__dot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: inherit;
+    animation: pulse-ring 2s ease-out infinite;
+  }
+  [data-state='closed'] .photo-hero__dot {
+    background: #f2b84b;
+  }
+
+  /* Faixa de informações */
+  .photo-hero__info {
+    gap: 1px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--c-inverted-text) 16%, transparent);
+    border-radius: var(--r-card);
+    background: color-mix(in srgb, var(--c-inverted-text) 12%, transparent);
+  }
+  .photo-hero__info li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    background: color-mix(in srgb, var(--hero-ink) 62%, transparent);
+    padding: 1.1rem 1.35rem;
+    font-size: 0.9375rem;
+    backdrop-filter: blur(8px);
+  }
+  .photo-hero__info li > :global(svg) {
+    margin-top: 0.15rem;
+    flex-shrink: 0;
+    opacity: 0.85;
+  }
+  .photo-hero__label {
+    margin-bottom: 0.2rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.75;
+  }
+  .photo-hero__link {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.2s;
+  }
+  .photo-hero__link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* Pontos clicáveis */
+  .hotspot {
+    position: absolute;
+    translate: -50% -50%;
+    pointer-events: auto;
+  }
+  .hotspot__btn {
+    position: relative;
+    display: grid;
+    width: 2.6rem;
+    height: 2.6rem;
+    place-items: center;
+    border: 2px solid rgb(255 255 255 / 0.9);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--hero-ink) 55%, transparent);
+    color: #fff;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition:
+      background-color 0.2s,
+      transform 0.25s;
+  }
+  .hotspot__btn::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    border: 2px solid rgb(255 255 255 / 0.7);
+    animation: pulse-ring 2.4s ease-out infinite;
+  }
+  .hotspot__btn :global(svg) {
+    transition: rotate 0.25s;
+  }
+  .hotspot:hover .hotspot__btn,
+  .hotspot.is-open .hotspot__btn {
+    background: var(--c-primary);
+    transform: scale(1.06);
+  }
+  .hotspot.is-open .hotspot__btn :global(svg) {
+    rotate: 45deg;
+  }
+  .hotspot__btn:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+  }
+  .hotspot__card {
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 0.9rem);
+    width: 17rem;
+    border-radius: 14px;
+    background: var(--c-surface);
+    padding: 1rem 1.1rem 1.1rem;
+    color: var(--c-text);
+    box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.45);
+    opacity: 0;
+    visibility: hidden;
+    translate: 0.5rem -50%;
+    transition:
+      opacity 0.2s,
+      translate 0.25s,
+      visibility 0s linear 0.25s;
+  }
+  .hotspot--right .hotspot__card {
+    right: auto;
+    left: calc(100% + 0.9rem);
+    translate: -0.5rem -50%;
+  }
+  .hotspot:hover .hotspot__card,
+  .hotspot.is-open .hotspot__card,
+  .hotspot:focus-within .hotspot__card {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 -50%;
+    transition:
+      opacity 0.2s,
+      translate 0.25s,
+      visibility 0s;
+  }
+  .hotspot__title {
+    font-family: var(--ff-heading);
+    font-size: 1.15rem;
+    font-weight: var(--heading-weight, 600);
+    text-transform: var(--heading-transform, none);
+    letter-spacing: 0.01em;
+  }
+
+  /* Entrada */
+  .photo-hero__copy > * {
+    animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .photo-hero__copy > :nth-child(2) {
+    animation-delay: 0.08s;
+  }
+  .photo-hero__copy > :nth-child(3) {
+    animation-delay: 0.16s;
+  }
+  .photo-hero__copy > :nth-child(4) {
+    animation-delay: 0.24s;
+  }
+  .photo-hero__copy > :nth-child(5) {
+    animation-delay: 0.32s;
+  }
+
+  @keyframes hero-settle {
+    from {
+      transform: scale(1.08);
+    }
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(14px);
+    }
+  }
+  @keyframes pulse-ring {
+    from {
+      opacity: 0.7;
+      scale: 1;
+    }
+    to {
+      opacity: 0;
+      scale: 2.2;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .photo-hero__img,
+    .photo-hero__copy > *,
+    .hotspot__btn::before,
+    [data-state='open'] .photo-hero__dot::after {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  type Day = { day: string; label: string; hours: [string, string] | null };
+
+  document.querySelectorAll<HTMLElement>('[data-photo-hero]').forEach((hero) => {
+    /* ---------- Aberto agora / horário de hoje ---------- */
+    const week: Day[] = hero.dataset.hours ? JSON.parse(hero.dataset.hours) : [];
+    const timeZone = hero.dataset.tz || 'America/Sao_Paulo';
+    const order = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+    const status = hero.querySelector<HTMLElement>('[data-status]');
+    const statusText = hero.querySelector<HTMLElement>('[data-status-text]');
+    const todayText = hero.querySelector<HTMLElement>('[data-today]');
+
+    const toMin = (t: string) => {
+      const [h, m] = t.split(':').map(Number);
+      return h * 60 + m;
+    };
+    const range = (h: [string, string]) => {
+      const open = toMin(h[0]);
+      let close = toMin(h[1]);
+      if (close <= open) close += 1440;
+      return [open, close] as const;
+    };
+    const fmt = (min: number) => {
+      const m = ((min % 1440) + 1440) % 1440;
+      const mm = m % 60;
+      return `${Math.floor(m / 60)}h${mm ? String(mm).padStart(2, '0') : ''}`;
+    };
+    /** "às 17h", "à 1h", "à meia-noite" */
+    const at = (min: number) => {
+      const m = ((min % 1440) + 1440) % 1440;
+      if (m === 0) return 'à meia-noite';
+      return Math.floor(m / 60) === 1 ? `à ${fmt(m)}` : `às ${fmt(m)}`;
+    };
+    const dayAt = (i: number) => week.find((d) => d.day === order[((i % 7) + 7) % 7]);
+
+    const now = () => {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        weekday: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).formatToParts(new Date());
+      const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '0';
+      return { idx: order.indexOf(get('weekday').slice(0, 2)), min: Number(get('hour')) * 60 + Number(get('minute')) };
+    };
+
+    const update = () => {
+      if (!week.length) return;
+      const { idx, min } = now();
+      if (idx < 0) return;
+      const today = dayAt(idx);
+      const yesterday = dayAt(idx - 1);
+      let closeAt: number | null = null;
+
+      // Ainda dentro do expediente de ontem (fechamento após a meia-noite)
+      if (yesterday?.hours) {
+        const [, c] = range(yesterday.hours);
+        if (c > 1440 && min < c - 1440) closeAt = c - 1440;
+      }
+      if (closeAt === null && today?.hours) {
+        const [o, c] = range(today.hours);
+        if (min >= o && min < c) closeAt = c;
+      }
+
+      if (status && statusText) {
+        if (closeAt !== null) {
+          status.dataset.state = 'open';
+          statusText.textContent = `Aberto agora · fecha ${at(closeAt)}`;
+        } else {
+          status.dataset.state = 'closed';
+          let next = '';
+          if (today?.hours && min < range(today.hours)[0]) {
+            next = `abre hoje ${at(range(today.hours)[0])}`;
+          } else {
+            for (let k = 1; k <= 7; k++) {
+              const d = dayAt(idx + k);
+              if (d?.hours) {
+                next = `abre ${k === 1 ? 'amanhã' : d.label.toLowerCase()} ${at(range(d.hours)[0])}`;
+                break;
+              }
+            }
+          }
+          statusText.textContent = next ? `Fechado agora · ${next}` : 'Fechado agora';
+        }
+      }
+
+      if (todayText && today) {
+        todayText.textContent = today.hours
+          ? `${today.label}, ${fmt(range(today.hours)[0])} às ${fmt(range(today.hours)[1])}`
+          : `${today.label}: fechado`;
+      }
+    };
+    update();
+    setInterval(update, 60_000);
+
+    /* ---------- Pontos clicáveis ---------- */
+    const spots = [...hero.querySelectorAll<HTMLElement>('[data-hotspot]')];
+    const close = (except?: HTMLElement) =>
+      spots.forEach((s) => {
+        if (s === except) return;
+        s.classList.remove('is-open');
+        s.querySelector('button')?.setAttribute('aria-expanded', 'false');
+      });
+    spots.forEach((spot) => {
+      const btn = spot.querySelector('button');
+      btn?.addEventListener('click', () => {
+        const open = !spot.classList.contains('is-open');
+        close(spot);
+        spot.classList.toggle('is-open', open);
+        btn.setAttribute('aria-expanded', String(open));
+      });
+    });
+    if (spots.length) {
+      document.addEventListener('click', (e) => {
+        if (!(e.target as Element).closest('[data-hotspot]')) close();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') close();
+      });
+    }
+
+    /* ---------- Movimento (mouse + rolagem) ---------- */
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+    let tx = 0,
+      ty = 0,
+      cx = 0,
+      cy = 0,
+      scrollShift = 0,
+      raf = 0;
+
+    const frame = () => {
+      cx += (tx - cx) * 0.08;
+      cy += (ty - cy) * 0.08;
+      hero.style.setProperty('--px', `${cx.toFixed(2)}px`);
+      hero.style.setProperty('--py', `${(cy + scrollShift).toFixed(2)}px`);
+      raf = Math.abs(tx - cx) > 0.05 || Math.abs(ty - cy) > 0.05 ? requestAnimationFrame(frame) : 0;
+    };
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+
+    hero.addEventListener('pointermove', (e) => {
+      if (reduce.matches || !finePointer.matches) return;
+      const r = hero.getBoundingClientRect();
+      tx = ((e.clientX - r.left) / r.width - 0.5) * -22;
+      ty = ((e.clientY - r.top) / r.height - 0.5) * -14;
+      kick();
+    });
+    hero.addEventListener('pointerleave', () => {
+      tx = 0;
+      ty = 0;
+      kick();
+    });
+    // Deslocamento sempre menor que a rolagem: a borda da foto nunca aparece na tela
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (reduce.matches) return;
+        const y = window.scrollY;
+        if (y > hero.offsetTop + hero.offsetHeight) return;
+        scrollShift = Math.max(0, y - hero.offsetTop) * 0.18;
+        kick();
+      },
+      { passive: true },
+    );
+  });
+</script>
