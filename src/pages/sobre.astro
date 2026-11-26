@@ -5,51 +5,44 @@ import AboutSection from '../components/sections/AboutSection.astro';
 import BenefitsSection from '../components/sections/BenefitsSection.astro';
 import GallerySection from '../components/sections/GallerySection.astro';
 import CTASection from '../components/sections/CTASection.astro';
-import { benefits, gallery } from '../data/demo';
+import { photos, gallery, studio } from '../data/perfectcar';
+import { whatsappMessages } from '../config/site';
+import { whatsappUrl } from '../lib/contact';
+
+const agendar = whatsappUrl(whatsappMessages.agendar) ?? '/contato';
 ---
 
 <BaseLayout
-  title="Sobre"
-  description="Conheça a Viana Consultoria e a forma como conduzimos cada projeto de gestão e finanças."
+  title="O estúdio"
+  description="Conheça a PerfectCar Studio Automotivo: estúdio de estética automotiva especialista em PPF no bairro Ouro Verde, em Conselheiro Lafaiete."
 >
   <Hero
     variant="page"
-    eyebrow="Sobre"
-    title="Uma consultoria próxima, com foco no dia a dia da empresa."
-    description="Acreditamos que boa gestão começa com informação organizada e conversas francas."
+    eyebrow="O estúdio"
+    title="Os detalhes que valorizam"
+    description="Estética automotiva com hora marcada, no bairro Ouro Verde, em Conselheiro Lafaiete."
   />
 
   <AboutSection
-    id="historia"
-    eyebrow="Como trabalhamos"
-    title="Entender antes de propor."
+    id="perfectcar"
+    eyebrow="A PerfectCar"
+    title="Um estúdio dedicado ao cuidado do carro"
     paragraphs={[
-      'Cada projeto começa com uma escuta cuidadosa: quem são os sócios, como a equipe trabalha e quais decisões estão travadas.',
-      'A partir daí, propomos um caminho com etapas claras, entregas parciais e acompanhamento — sem relatórios que ficam na gaveta.',
-      'O objetivo é deixar a empresa mais autônoma: com rotinas que continuam funcionando depois que o projeto termina.',
+      'A PerfectCar Studio Automotivo é especialista em PPF, a película que protege a pintura, e cuida também de vitrificação, polimento, higienização interna e lavagem detalhada.',
+      'O trabalho é feito em estúdio coberto, iluminado em LED, para carros do dia a dia, esportivos, clássicos e de luxo.',
+      'O estúdio fica na Av. Vereador Mario Reis Carvalho, 185, no bairro Ouro Verde, e atende de segunda a sexta, das 8h às 18h, e aos sábados, das 8h às 14h.',
     ]}
-    highlights={[
-      { title: 'Atendimento', description: 'Presencial e online' },
-      { title: 'Formato', description: 'Projetos e mentorias' },
-      { title: 'Público', description: 'Pequenas e médias empresas' },
-      { title: 'Linguagem', description: 'Simples e direta' },
-    ]}
+    image={photos.estudio}
   />
 
-  <BenefitsSection tone="inverted" eyebrow="Princípios" title="O que não abrimos mão" items={benefits} />
+  <BenefitsSection tone="inverted" eyebrow="Por que a PerfectCar" title="Feito para quem cuida do carro" items={studio} />
 
-  <GallerySection
-    eyebrow="Espaço"
-    title="Um ambiente pensado para boas conversas"
-    description="Use esta seção para fotos do espaço, da equipe ou do trabalho."
-    images={gallery.slice(0, 5)}
-    illustrative
-  />
+  <GallerySection eyebrow="Galeria" title="Carros no estúdio" images={gallery} />
 
   <CTASection
-    variant="card"
-    title="Quer saber se a consultoria faz sentido para você?"
-    description="Conte um pouco sobre a sua empresa e indicamos o melhor formato."
-    primaryCta={{ label: 'Falar com a consultoria', href: '/contato' }}
+    title="Agende o seu horário"
+    description="Fale com a PerfectCar pelo WhatsApp."
+    primaryCta={{ label: 'Agendar pelo WhatsApp', href: agendar }}
+    secondaryCta={{ label: 'Ver serviços', href: '/servicos' }}
   />
 </BaseLayout>

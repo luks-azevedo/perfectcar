@@ -1,83 +1,82 @@
 ---
-/**
- * Página inicial — demonstra várias combinações de seções.
- * Remova, reordene ou troque variantes/tons conforme o projeto.
- */
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Hero from '../components/sections/Hero.astro';
-import ServicesSection from '../components/sections/ServicesSection.astro';
+import PhotoHero from '../components/sections/PhotoHero.astro';
+import StripeBand from '../components/sections/StripeBand.astro';
 import AboutSection from '../components/sections/AboutSection.astro';
+import ServicesSection from '../components/sections/ServicesSection.astro';
 import BenefitsSection from '../components/sections/BenefitsSection.astro';
-import PortfolioSection from '../components/sections/PortfolioSection.astro';
-import TestimonialsSection from '../components/sections/TestimonialsSection.astro';
-import FAQSection from '../components/sections/FAQSection.astro';
+import GallerySection from '../components/sections/GallerySection.astro';
 import CTASection from '../components/sections/CTASection.astro';
-import { images, services, benefits, process, portfolio, testimonials, faq } from '../data/demo';
+import VisitSection from '../components/sections/VisitSection.astro';
+import FAQSection from '../components/sections/FAQSection.astro';
+import { photos, gallery, heroHotspots, services, studio, steps, faq } from '../data/perfectcar';
+import { slogan, whatsappMessages } from '../config/site';
+import { whatsappUrl } from '../lib/contact';
 
-const servicesWithLinks = services.map((s) => ({ ...s, href: `/servicos#${s.id}` }));
+const agendar = whatsappUrl(whatsappMessages.agendar) ?? '/contato';
+const orcamento = whatsappUrl(whatsappMessages.orcamento) ?? '/contato';
+const orcamentoPpf = whatsappUrl(whatsappMessages.ppf) ?? '/contato';
+const homeServices = services.map((s) => ({ ...s, href: `/servicos#${s.id}` }));
 ---
 
 <BaseLayout>
-  <Hero
-    variant="split"
-    eyebrow="Consultoria em gestão e finanças"
-    title="Decisões mais claras para pequenas empresas."
-    description="Organizamos números, rotinas e prioridades para que a gestão acompanhe o negócio com segurança."
-    primaryCta={{ label: 'Agendar uma conversa', href: '/contato' }}
-    secondaryCta={{ label: 'Conhecer os serviços', href: '/servicos' }}
-    image={images.hero}
-    imageIllustrative
-    highlights={['Atendimento presencial e online', 'Proposta personalizada']}
+  <PhotoHero
+    title={slogan}
+    description="Estúdio de estética automotiva em Conselheiro Lafaiete, especialista em PPF. Proteção de pintura, vitrificação, polimento e higienização com hora marcada."
+    primaryCta={{ label: 'Agendar pelo WhatsApp', href: agendar }}
+    secondaryCta={{ label: 'Ver serviços', href: '/servicos' }}
+    image={photos.hero}
+    hotspots={heroHotspots}
+    focusY={0.55}
+    focusXMobile={0.55}
+    instagramLabel="Trabalhos recentes"
+  />
+
+  <StripeBand lead="Especialista em PPF" items={['Vitrificação', 'Polimento', 'Higienização', 'Lavagem detalhada']} flag={false} />
+
+  <AboutSection
+    id="ppf"
+    eyebrow="Especialidade"
+    title="PPF: a pintura protegida de verdade"
+    paragraphs={[
+      'O PPF é uma película transparente aplicada sobre a pintura. Ela recebe os riscos, os pedriscos da estrada e as manchas no lugar do verniz, sem mudar a cor do carro.',
+      'Dá para proteger o carro completo ou só as áreas que mais sofrem: frente, faróis, soleiras, maçanetas e bordas de porta. Também há acabamento fosco, para quem quer mudar o visual sem perder a pintura original.',
+    ]}
+    image={photos.aplicacao}
+    imagePosition="right"
+    cta={{ label: 'Orçamento de PPF', href: orcamentoPpf }}
   />
 
   <ServicesSection
     tone="surface"
     eyebrow="Serviços"
-    title="Como podemos ajudar"
-    description="Trabalhos com escopo definido, pensados para a realidade de empresas menores."
-    items={servicesWithLinks}
-    limit={3}
-    cta={{ label: 'Ver todos os serviços', href: '/servicos' }}
+    title="Cuidado completo, por dentro e por fora"
+    description="Da proteção de pintura à higienização interna, cada serviço é feito no estúdio, com hora marcada."
+    items={homeServices}
+    cta={{ label: 'Todos os serviços', href: '/servicos' }}
   />
 
-  <AboutSection
-    eyebrow="Sobre"
-    title="Gestão sem complicação."
-    paragraphs={[
-      'A Viana Consultoria acompanha empresas que cresceram rápido e precisam organizar a casa antes do próximo passo.',
-      'O trabalho é feito junto com a equipe, com linguagem simples e foco no que pode ser aplicado no dia a dia.',
-    ]}
-    image={images.about}
-    imageIllustrative
-    cta={{ label: 'Conhecer a consultoria', href: '/sobre' }}
-  />
+  <BenefitsSection tone="inverted" id="estudio" eyebrow="O estúdio" title="Feito para quem cuida do carro" items={studio} />
 
-  <BenefitsSection tone="muted" eyebrow="Diferenciais" title="O que orienta o nosso trabalho" items={benefits} />
+  <GallerySection eyebrow="No estúdio" title="Detalhes que fazem diferença" images={gallery} />
 
-  <BenefitsSection
-    id="como-funciona"
-    eyebrow="Como funciona"
-    title="Do primeiro contato ao acompanhamento"
-    items={process}
-    variant="numbered"
-  />
-
-  <PortfolioSection
-    tone="surface"
-    eyebrow="Projetos"
-    title="Tipos de trabalho que realizamos"
-    items={portfolio}
-    illustrative
-  />
-
-  <TestimonialsSection eyebrow="Depoimentos" title="O que dizem os clientes" items={testimonials} illustrative />
-
-  <FAQSection tone="muted" eyebrow="Dúvidas" title="Perguntas frequentes" items={faq} />
+  <BenefitsSection tone="surface" id="como-funciona" eyebrow="Como funciona" title="Do WhatsApp à entrega" items={steps} variant="numbered" />
 
   <CTASection
-    title="Vamos conversar sobre a sua empresa?"
-    description="Uma primeira conversa, sem compromisso, para entender o momento do negócio."
-    primaryCta={{ label: 'Agendar conversa', href: '/contato' }}
+    variant="card"
+    title="Quer deixar seu carro impecável?"
+    description="Envie o modelo e o serviço pelo WhatsApp e receba um orçamento."
+    primaryCta={{ label: 'Pedir orçamento', href: orcamento }}
     secondaryCta={{ label: 'Ver serviços', href: '/servicos' }}
   />
+
+  <VisitSection
+    eyebrow="Visite"
+    title="Horário e endereço"
+    description="No bairro Ouro Verde, em Conselheiro Lafaiete. Atendimento com hora marcada."
+    whatsappMessage={whatsappMessages.agendar}
+    whatsappLabel="Agendar pelo WhatsApp"
+  />
+
+  <FAQSection tone="surface" eyebrow="Dúvidas" title="Perguntas frequentes" items={faq} />
 </BaseLayout>

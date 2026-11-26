@@ -1,26 +1,31 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Hero from '../components/sections/Hero.astro';
-import ContactSection from '../components/sections/ContactSection.astro';
+import VisitSection from '../components/sections/VisitSection.astro';
 import FAQSection from '../components/sections/FAQSection.astro';
-import { faq } from '../data/demo';
+import { faq } from '../data/perfectcar';
+import { whatsappMessages } from '../config/site';
 ---
 
 <BaseLayout
-  title="Contato"
-  description="Fale com a Viana Consultoria pelo formulário ou pelos canais de atendimento."
+  title="Contato e agendamento"
+  description="Agende pelo WhatsApp (31) 98690-1739. Av. Vereador Mario Reis Carvalho, 185 – Ouro Verde, Conselheiro Lafaiete. Segunda a sexta, 8h às 18h; sábado, 8h às 14h."
 >
   <Hero
     variant="page"
     eyebrow="Contato"
-    title="Vamos conversar."
-    description="Conte um pouco sobre a sua empresa. Respondemos com os próximos passos."
+    title="Agende o seu horário"
+    description="O atendimento é com hora marcada, pelo WhatsApp. Segunda a sexta, das 8h às 18h, e sábado, das 8h às 14h."
   />
 
-  <ContactSection
-    title="Canais de atendimento"
-    description="Prefere conversar agora? Use um dos canais abaixo."
+  <VisitSection
+    id="agendar"
+    eyebrow="Agendamento"
+    title="Fale com a PerfectCar"
+    description="Informe o modelo do carro e o serviço que procura."
+    whatsappMessage={whatsappMessages.agendar}
+    whatsappLabel="Agendar pelo WhatsApp"
   />
 
-  <FAQSection tone="muted" eyebrow="Antes de enviar" title="Dúvidas comuns" items={faq.slice(0, 3)} />
+  <FAQSection tone="surface" eyebrow="Dúvidas" title="Antes de agendar" items={faq} />
 </BaseLayout>

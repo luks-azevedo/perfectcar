@@ -100,7 +100,38 @@ const moderno: Theme = {
   layout: { containerWidth: '1280px', sectionSpacing: ['4.5rem', '8rem'] },
 };
 
-export const themes = { editorial, clinica, moderno } as const;
+/** PerfectCar — preto, verde do escudo e cromado. Esportivo e premium. */
+const perfectcar: Theme = {
+  name: 'perfectcar',
+  colors: {
+    primary: '#5BB38B',
+    primaryContrast: '#07100C',
+    secondary: '#181C1A',
+    accent: '#7FC6A4',
+    background: '#0A0B0B',
+    surface: '#121514',
+    text: '#EDF0EE',
+    muted: '#A2AAA6',
+    border: '#262C29',
+    inverted: '#16362A',
+    invertedText: '#EEF3F0',
+  },
+  fonts: {
+    heading: { name: 'Saira Semi Condensed', fallback: 'sans-serif', weights: [600, 700] },
+    body: { name: 'Manrope', fallback: 'sans-serif', weights: ['400 700'] },
+  },
+  typography: {
+    headingWeight: 700,
+    headingTracking: '0.01em',
+    headingLineHeight: 1,
+    headingTransform: 'uppercase',
+    baseSize: '1.0625rem',
+  },
+  radius: { control: '4px', card: '6px' },
+  layout: { containerWidth: '1240px', sectionSpacing: ['4.5rem', '7.5rem'] },
+};
+
+export const themes = { editorial, clinica, moderno, perfectcar } as const;
 
 /** Tema ativo. Troque para `themes.clinica`, `themes.moderno` ou um preset próprio. */
-export const theme: Theme = themes.editorial;
+export const theme: Theme = themes.perfectcar;

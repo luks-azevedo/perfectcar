@@ -7,27 +7,28 @@ import type { NavigationConfig } from './types';
 export const navigation: NavigationConfig = {
   main: [
     { label: 'Início', href: '/' },
-    { label: 'Sobre', href: '/sobre' },
     { label: 'Serviços', href: '/servicos' },
+    { label: 'O estúdio', href: '/sobre' },
     { label: 'Contato', href: '/contato' },
   ],
-  cta: { label: 'Agendar conversa', href: '/contato' },
+  cta: { label: 'Agendar', href: '/contato' },
   footer: [
     {
       title: 'Navegação',
       links: [
         { label: 'Início', href: '/' },
-        { label: 'Sobre', href: '/sobre' },
         { label: 'Serviços', href: '/servicos' },
+        { label: 'O estúdio', href: '/sobre' },
         { label: 'Contato', href: '/contato' },
       ],
     },
     {
       title: 'Serviços',
       links: [
-        { label: 'Diagnóstico empresarial', href: '/servicos#diagnostico' },
-        { label: 'Planejamento financeiro', href: '/servicos#planejamento' },
-        { label: 'Gestão de processos', href: '/servicos#processos' },
+        { label: 'PPF', href: '/servicos#ppf' },
+        { label: 'Vitrificação', href: '/servicos#vitrificacao' },
+        { label: 'Polimento', href: '/servicos#polimento' },
+        { label: 'Higienização interna', href: '/servicos#higienizacao' },
       ],
     },
   ],

@@ -65,6 +65,10 @@ interface Props {
   focusXMobile?: number;
   /** Cor do fundo/sobreposição. Padrão: cor `inverted` do tema bem escurecida. */
   shadeColor?: string;
+  /** Formato da foto. AVIF (padrão) fica ~40% menor que WebP em fotos detalhadas. */
+  format?: 'avif' | 'webp';
+  /** Qualidade da imagem (1–100). Padrão: 55 em AVIF, 72 em WebP. */
+  quality?: number;
 }
 
 const {
@@ -85,9 +89,15 @@ const {
   focusY = 0.42,
   focusXMobile = 0.5,
   shadeColor,
+  format = 'avif',
+  quality = format === 'avif' ? 55 : 72,
 } = Astro.props;
 
 const ratio = (image.src.width / image.src.height).toFixed(4);
+// Largura da foto na tela: no celular o hero tem ~2x a largura da tela de altura, então a foto
+// ocupa cerca de `proporção × 200vw`; em telas grandes, 66vw (split) ou 100vw (full).
+const mobileVw = Math.max(100, Math.round(Number(ratio) * 200));
+const sizes = `(min-width: 1024px) ${layout === 'split' ? '66vw' : '100vw'}, (min-width: 768px) 100vw, ${mobileVw}vw`;
 const hasHours = openingHours.some((d) => d.hours);
 const { address, contact } = site;
 const instagram = site.social.instagram;
@@ -128,10 +138,11 @@ const style = [
         src={image.src}
         alt=""
         widths={[640, 960, 1200, 1600]}
-        sizes="(min-width: 768px) 100vw, 220vw"
+        sizes={sizes}
         loading="eager"
         fetchpriority="high"
-        quality={72}
+        format={format}
+        quality={quality}
         class="photo-hero__img"
       />
     </div>
