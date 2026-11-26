@@ -43,4 +43,4 @@ Instruções gerais de uso, build e publicação: ver `README.md`.
 - [ ] Fotos em alta: fachada, estúdio por dentro, antes e depois, aplicação de PPF (as atuais vêm do Instagram; algumas têm 640 px).
 - [ ] Garantia, marcas de PPF/produtos, leva e traz, formas de pagamento (opcionais, só se forem reais).
 - [ ] Coordenadas do Google Maps (para o mapa/SEO local) e CEP completo (hoje 36400-000).
-- [ ] **Domínio/URL final** → preencher `domain` em `site.ts`.
+- [x] Endereço publicado: https://perfectcar.apresenta.workers.dev (trocar em `site.ts` se houver domínio próprio).

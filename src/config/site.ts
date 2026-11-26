@@ -13,8 +13,7 @@ export const site: SiteConfig = {
   description:
     'Estúdio de estética automotiva em Conselheiro Lafaiete, especialista em PPF: proteção de pintura, vitrificação, polimento, higienização e lavagem detalhada.',
   segment: 'Estética automotiva',
-  // Preencher com o endereço publicado (ex.: 'https://perfectcar.apresenta.workers.dev' ou domínio próprio)
-  domain: '',
+  domain: 'https://perfectcar.apresenta.workers.dev',
   logo: {
     // Símbolo redesenhado pelo APRESENTA Studio a partir do logotipo original (escudo com monograma PC)
     src: '/images/perfectcar-simbolo.svg',
